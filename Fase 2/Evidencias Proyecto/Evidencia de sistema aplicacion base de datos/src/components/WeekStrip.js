@@ -1,41 +1,49 @@
 // flora_app/src/components/WeekStrip.js
 /**
- * WeekStrip - Racha de riego de los últimos 7 días (termina en hoy).
+ * WeekStrip - Racha de cuidado de los últimos 7 días (termina en hoy).
  *
  * Qué muestra:
- *   - Encabezado con la llama, los días de racha actual y la mejor racha.
- *   - Barra de progreso hacia la siguiente etapa de Espina (Cactus Bebé, Florecido, Leyenda).
- *   - 7 círculos: gota blanca si se regó ese día, gota con pulso si hoy falta regar,
- *     punto gris si se perdió el día. Debajo de cada círculo va el número del día.
- *   - Las barras verdes unen los días consecutivos con riego.
+ *   - Llama con los días de racha actual y la mejor racha.
+ *   - Progreso hacia la siguiente etapa de Espina (Cactus Bebé, Florecido, Leyenda).
+ *   - Mensaje de estado de hoy (racha en juego / ya cuidaste tus plantas).
+ *   - 7 círculos: gota si se regó, cámara si solo hubo foto de "Antes vs. Hoy",
+ *     gota con insignia de cámara si hubo ambas, gota con pulso si hoy falta, punto gris si se perdió.
+ *   - Las barras verdes unen los días consecutivos con actividad.
+ *
+ * v2.4: la actividad es riego + foto de seguimiento (antes solo contaba riegos, por eso la racha
+ * "no crecía" con las fotos). La racha mostrada se calcula aquí con esos mismos días.
  *
  * Animaciones (driver nativo, sin GIFs - SC-06): entrada en cascada, barras que se encienden
- * y pulso en el círculo de hoy mientras falta regar. La barra de progreso usa el driver JS.
+ * y pulso en el círculo de hoy. La barra de progreso usa el driver JS.
  *
  * Uso:
  *   <WeekStrip streak={streak} refreshKey={`${streak.current}:${lastWatering?.at ?? 0}`} />
  *
  * Props:
- *   streak      { current, best } de usePet()
- *   days        (opcional) días 'YYYY-MM-DD' con riego; si no se pasa, se leen de SQLite
- *   refreshKey  cambia cuando hay que releer el historial
+ *   streak      { current, best } de usePet() (se usa mientras carga el historial)
+ *   days        (opcional) días 'YYYY-MM-DD' con actividad; si no se pasa, se leen de SQLite
+ *   refreshKey  cambia cuando hay que releer el historial (las fotos avisan solas)
  *   style       estilo extra del contenedor
  */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { getWateringDays } from '../services/db';
-import { colors } from '../theme/theme';
+import { getActivityDays } from '../services/activityDays';
+import { subscribeActivity } from '../services/activityEvents';
+import { colors, shadow } from '../theme/theme';
 import { addDays, localDayKey } from '../utils/dates';
 import { STAGES } from '../utils/petFsm';
+import { computeStreak } from '../utils/streak';
 import MonthCalendarModal from './MonthCalendarModal';
 
 const LETTERS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']; // índice = Date.getDay()
 const DAYS_SHOWN = 7;
 const CIRCLE = 40;
 const FIRE = '#FF6F00';
+const GOLD = '#F9A825';
 
 const GREEN = colors.primary;
+const GREEN_DARK = colors.primaryDark;
 const BERRY = colors.accent;
 const CARD = colors.accentTint;
 const MUTED = colors.textMuted;
@@ -48,44 +56,65 @@ const linkStyle = (value) => ({
   transform: [{ scaleY: value.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }],
 });
 
+const EMPTY_ACTIVITY = { water: [], photo: [], all: [], loaded: false };
+
 export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, style }) {
-  const [fetched, setFetched] = useState([]);
+  const [activity, setActivity] = useState(EMPTY_ACTIVITY);
+  const [tick, setTick] = useState(0);
   const [monthOpen, setMonthOpen] = useState(false);
-  const current = streak?.current ?? 0;
-  const best = Math.max(streak?.best ?? 0, current);
+
+  // Una foto nueva (o cualquier cambio de actividad) vuelve a leer el historial
+  useEffect(() => subscribeActivity(() => setTick((value) => value + 1)), []);
 
   useEffect(() => {
     if (daysProp) return undefined;
     let alive = true;
-    getWateringDays(60)
-      .then((rows) => alive && setFetched(rows))
+    getActivityDays(400)
+      .then((result) => alive && setActivity({ ...result, loaded: true }))
       .catch((error) => console.warn('[WeekStrip] no se pudo leer el historial:', error?.message));
     return () => {
       alive = false;
     };
-  }, [daysProp, refreshKey]);
+  }, [daysProp, refreshKey, tick]);
 
-  const watered = useMemo(() => new Set(daysProp ?? fetched), [daysProp, fetched]);
+  const water = useMemo(() => new Set(daysProp ?? activity.water), [daysProp, activity.water]);
+  const photo = useMemo(() => new Set(daysProp ? [] : activity.photo), [daysProp, activity.photo]);
   const todayKey = localDayKey(new Date());
+
+  // Racha calculada con los mismos días que se dibujan (riego + foto)
+  const local = useMemo(
+    () => computeStreak(daysProp ?? activity.all, new Date()),
+    // todayKey: recalcula al cambiar de día
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [daysProp, activity.all, todayKey]
+  );
+  const useLocal = !daysProp && activity.loaded;
+  const current = useLocal ? local.current : (streak?.current ?? 0);
+  const best = Math.max(useLocal ? local.best : (streak?.best ?? 0), current);
 
   const cells = useMemo(() => {
     const today = new Date();
     return Array.from({ length: DAYS_SHOWN }, (_, i) => {
       const date = addDays(today, i - (DAYS_SHOWN - 1));
       const key = localDayKey(date);
+      const hasWater = water.has(key);
+      const hasPhoto = photo.has(key);
+      const kind = hasWater && hasPhoto ? 'both' : hasWater ? 'water' : hasPhoto ? 'photo' : null;
       return {
         key,
         letter: LETTERS[date.getDay()],
         num: date.getDate(),
         isToday: i === DAYS_SHOWN - 1,
-        done: watered.has(key),
+        kind,
+        done: kind !== null,
       };
     });
     // todayKey: recalcula al cambiar de día
-  }, [watered, todayKey]);
+  }, [water, photo, todayKey]);
 
   const doneCount = cells.filter((c) => c.done).length;
-  const todayPending = !cells[DAYS_SHOWN - 1].done;
+  const todayDone = cells[DAYS_SHOWN - 1].done;
+  const todayPending = !todayDone;
   const signature = cells.map((c) => (c.done ? '1' : '0')).join('');
 
   // Progreso hacia la siguiente etapa de la mascota
@@ -93,6 +122,12 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
   const previous = [...STAGES].reverse().find((stage) => stage.min <= current) ?? STAGES[0];
   const progress = next ? (current - previous.min) / (next.min - previous.min) : 1;
   const remaining = next ? next.min - current : 0;
+
+  const message = todayDone
+    ? '¡Hoy ya cuidaste tus plantas!'
+    : current > 0
+      ? `Tu racha de ${current} ${plural(current, 'día', 'días')} sigue viva: riega o toma una foto hoy`
+      : 'Riega o toma una foto hoy para empezar tu racha';
 
   const pops = useRef(Array.from({ length: DAYS_SHOWN }, () => new Animated.Value(0.6))).current;
   const links = useRef(Array.from({ length: DAYS_SHOWN - 1 }, () => new Animated.Value(0))).current;
@@ -133,7 +168,7 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
     }).start();
   }, [progress, bar]);
 
-  // Pulso del círculo de hoy mientras falta regar
+  // Pulso del círculo de hoy mientras falta cuidar
   useEffect(() => {
     if (!todayPending) {
       halo.setValue(0);
@@ -157,6 +192,8 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
   };
   const barWidth = bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 
+  const kindLabel = { water: 'con riego', photo: 'con foto', both: 'con riego y foto' };
+
   return (
     <Pressable
       style={[styles.card, style]}
@@ -167,22 +204,40 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
       {/* Encabezado: racha actual y mejor racha */}
       <View style={styles.header}>
         <View style={styles.streakRow}>
-          <Ionicons name="flame" size={22} color={current > 0 ? FIRE : LINE} />
-          <Text style={styles.streakNumber}>{current}</Text>
-          <Text style={styles.streakLabel}>{plural(current, 'día de racha', 'días de racha')}</Text>
+          <View style={[styles.flameBadge, current > 0 && styles.flameBadgeOn]}>
+            <Ionicons name="flame" size={24} color={current > 0 ? FIRE : LINE} />
+          </View>
+          <View style={styles.streakTextWrap}>
+            <Text style={styles.streakNumber}>{current}</Text>
+            <Text style={styles.streakLabel}>{plural(current, 'día de racha', 'días de racha')}</Text>
+          </View>
         </View>
-        <Text style={styles.best}>Mejor: {best}</Text>
+        <View style={styles.bestPill}>
+          <Ionicons name="trophy" size={13} color={GOLD} />
+          <Text style={styles.best}>Mejor {best}</Text>
+        </View>
       </View>
 
       {/* Progreso hacia la siguiente etapa */}
       <View style={styles.progressTrack}>
         <Animated.View style={[styles.progressFill, { width: barWidth }]} />
       </View>
-      <Text style={styles.progressText}>
-        {next
-          ? `Faltan ${remaining} ${plural(remaining, 'día', 'días')} para ${next.icon} ${next.name}`
-          : `${previous.icon} ${previous.name}: ¡nivel máximo!`}
-      </Text>
+      <View style={styles.stageRow}>
+        {next ? (
+          <>
+            <Text style={styles.progressText}>
+              Faltan {remaining} {plural(remaining, 'día', 'días')} para
+            </Text>
+            <MaterialCommunityIcons name={next.icon} size={15} color={BERRY} />
+            <Text style={styles.progressText}>{next.name}</Text>
+          </>
+        ) : (
+          <>
+            <MaterialCommunityIcons name={previous.icon} size={15} color={BERRY} />
+            <Text style={styles.progressText}>{previous.name}: ¡nivel máximo!</Text>
+          </>
+        )}
+      </View>
 
       {/* Últimos 7 días */}
       <View style={styles.row}>
@@ -195,7 +250,7 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
             <View
               key={cell.key}
               style={styles.cell}
-              accessibilityLabel={`Día ${cell.num}: ${cell.done ? 'con riego' : 'sin riego'}${cell.isToday ? ', hoy' : ''}`}
+              accessibilityLabel={`Día ${cell.num}: ${cell.kind ? kindLabel[cell.kind] : 'sin actividad'}${cell.isToday ? ', hoy' : ''}`}
             >
               <Text style={[styles.letter, cell.isToday && styles.letterToday]}>{cell.letter}</Text>
 
@@ -220,7 +275,9 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
                     { transform: [{ scale: pops[i] }] },
                   ]}
                 >
-                  {cell.done ? (
+                  {cell.kind === 'photo' ? (
+                    <Ionicons name="camera" size={19} color="#FFFFFF" />
+                  ) : cell.done ? (
                     <Ionicons name="water" size={20} color="#FFFFFF" />
                   ) : pendingToday ? (
                     <Ionicons name="water-outline" size={20} color={BERRY} />
@@ -228,6 +285,12 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
                     <View style={styles.missDot} />
                   )}
                 </Animated.View>
+
+                {cell.kind === 'both' ? (
+                  <View style={styles.photoBadge}>
+                    <Ionicons name="camera" size={9} color={BERRY} />
+                  </View>
+                ) : null}
               </View>
 
               <Text style={[styles.num, cell.isToday && styles.numToday]}>{cell.num}</Text>
@@ -236,11 +299,24 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
         })}
       </View>
 
+      <View style={[styles.messageBox, todayDone && styles.messageBoxDone]}>
+        <Ionicons
+          name={todayDone ? 'checkmark-circle' : 'alert-circle-outline'}
+          size={16}
+          color={todayDone ? GREEN_DARK : BERRY}
+        />
+        <Text style={[styles.messageText, todayDone && styles.messageTextDone]}>{message}</Text>
+      </View>
+
       <Text style={styles.footer}>
-        {doneCount} de {DAYS_SHOWN} días con riego esta semana · Toca para ver el mes
+        {doneCount} de {DAYS_SHOWN} días con actividad esta semana · Toca para ver el mes
       </Text>
 
-      <MonthCalendarModal visible={monthOpen} onClose={() => setMonthOpen(false)} streak={streak} />
+      <MonthCalendarModal
+        visible={monthOpen}
+        onClose={() => setMonthOpen(false)}
+        streak={{ current, best }}
+      />
     </Pressable>
   );
 }
@@ -248,36 +324,58 @@ export default function WeekStrip({ streak, days: daysProp, refreshKey = 0, styl
 const styles = StyleSheet.create({
   card: {
     backgroundColor: CARD,
-    borderRadius: 22,
-    paddingVertical: 16,
-    paddingHorizontal: 12,
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingHorizontal: 14,
+    ...shadow.sm,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   streakRow: { flexDirection: 'row', alignItems: 'center' },
-  streakNumber: { fontSize: 24, fontWeight: '800', color: colors.text, marginLeft: 4 },
-  streakLabel: { fontSize: 13, fontWeight: '600', color: MUTED, marginLeft: 6, marginTop: 4 },
+  flameBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flameBadgeOn: { backgroundColor: '#FFF3E0' },
+  streakTextWrap: { marginLeft: 10 },
+  streakNumber: { fontSize: 28, fontWeight: '800', color: colors.text, lineHeight: 30 },
+  streakLabel: { fontSize: 12, fontWeight: '600', color: MUTED },
+  bestPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
   best: { fontSize: 12, fontWeight: '700', color: BERRY },
   progressTrack: {
-    height: 8,
-    borderRadius: 4,
+    height: 10,
+    borderRadius: 5,
     backgroundColor: '#FFFFFF',
-    marginTop: 12,
-    marginHorizontal: 6,
+    marginTop: 14,
+    marginHorizontal: 4,
     overflow: 'hidden',
   },
-  progressFill: { height: 8, borderRadius: 4, backgroundColor: GREEN },
-  progressText: {
-    fontSize: 12,
-    color: MUTED,
-    fontWeight: '600',
-    marginTop: 6,
-    marginHorizontal: 6,
+  progressFill: { height: 10, borderRadius: 5, backgroundColor: GREEN },
+  stageRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 7,
+    marginHorizontal: 4,
   },
+  progressText: { fontSize: 12, color: MUTED, fontWeight: '600' },
   row: { flexDirection: 'row', marginTop: 16 },
   cell: { flex: 1, alignItems: 'center' },
   letter: { fontSize: 12, fontWeight: '600', color: MUTED, marginBottom: 6 },
@@ -323,12 +421,39 @@ const styles = StyleSheet.create({
   circleEmpty: { backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: LINE },
   circleToday: { borderColor: BERRY, borderWidth: 3 },
   missDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: LINE },
+  photoBadge: {
+    position: 'absolute',
+    right: 2,
+    bottom: -2,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: GREEN,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   num: { fontSize: 11, fontWeight: '600', color: MUTED, marginTop: 6 },
   numToday: { color: BERRY, fontWeight: '800' },
+  messageBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 14,
+    marginHorizontal: 2,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+  },
+  messageBoxDone: { backgroundColor: colors.tint },
+  messageText: { flex: 1, fontSize: 12, fontWeight: '600', color: BERRY },
+  messageTextDone: { color: GREEN_DARK },
   footer: {
     fontSize: 11,
     color: MUTED,
     textAlign: 'center',
-    marginTop: 12,
+    marginTop: 10,
   },
 });

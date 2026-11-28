@@ -2,10 +2,12 @@
  * plantPhotosDb.js - Historial de fotos por planta (comparador "Antes vs. Hoy").
  * Las fotos se copian a almacenamiento permanente (la caché de la cámara puede borrarse).
  * Usa la API nueva de expo-file-system (Directory / File / Paths).
- * v2.2: getPhotoDays() entrega los días con foto para que cuenten en la racha.
+ * getPhotoDays() entrega los días con foto para que cuenten en la racha.
+ * v2.4: al guardar una foto avisa (activityEvents) para que la tira semanal y el calendario se actualicen.
  */
 import { Directory, File, Paths } from 'expo-file-system';
 import { localDayKey } from '../utils/dates';
+import { notifyActivityChanged } from './activityEvents';
 import { getDb } from './db';
 
 let ready = null;
@@ -49,6 +51,7 @@ export async function addPlantPhoto(plantId, uri) {
     saved,
     new Date().toISOString(),
   ]);
+  notifyActivityChanged();
   return saved;
 }
 

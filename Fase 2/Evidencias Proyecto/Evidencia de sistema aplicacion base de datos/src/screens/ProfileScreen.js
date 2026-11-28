@@ -1,5 +1,5 @@
 /**
- * ProfileScreen.js - Perfil con datos reales, etapa de Espina, logros, temas y papelera.
+ * ProfileScreen.js - Perfil compacto: resumen arriba, accesos rápidos y logros en un modal.
  * Ubicación: src/screens/ProfileScreen.js
  *
  * Todo sale de datos reales (sin valores de relleno):
@@ -7,7 +7,10 @@
  *   - Plantas, papelera y estado de sincronización: PlantsContext
  *   - Días con riego: historial local (SQLite), se relee cada vez que se abre la pestaña
  *   - Cuenta y cierre de sesión: AuthContext
- *   - v2.3: selector de temas (se desbloquean por rango) y logros secretos (Easter eggs)
+ *
+ * Diseño (menos scroll): cabecera y métricas arriba; una sola tarjeta de "Accesos rápidos"
+ * (Recordatorios, Servidor, Papelera); los Logros y Logros secretos se ven en un modal con pestañas;
+ * los Temas se despliegan al tocar.
  *
  * Panel oculto de demostración: 5 toques seguidos sobre el texto de la versión (final de la pantalla).
  * Logro secreto "Cosquillas": 7 toques seguidos sobre el avatar.
@@ -15,7 +18,7 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DemoPanel from '../components/DemoPanel';
 import SecretTapArea from '../components/Secrettaparea';
@@ -37,6 +40,7 @@ const FIRE = '#FF6F00';
 const DEFAULT_PET_NAME = 'espina';
 const AVATAR_TAPS = 7;
 const AVATAR_TAP_WINDOW_MS = 1500;
+const APP_VERSION = 'v2.0.0';
 // true: los logros secretos bloqueados muestran una pista críptica. false: solo "???".
 const SHOW_SECRET_RIDDLES = true;
 
@@ -66,6 +70,8 @@ export default function ProfileScreen({ navigation }) {
   const [wateringDays, setWateringDays] = useState(0);
   const [demoOpen, setDemoOpen] = useState(false);
   const [secretIds, setSecretIds] = useState([]);
+  const [logrosTab, setLogrosTab] = useState(null); // null = modal cerrado | 'normales' | 'secretos'
+  const [themesOpen, setThemesOpen] = useState(false);
 
   const avatarTaps = useRef(0);
   const avatarTimer = useRef(null);
@@ -148,6 +154,11 @@ export default function ProfileScreen({ navigation }) {
   const nextStage = STAGES.find((item) => item.min > bestStreak);
   const stageProgress = nextStage ? (bestStreak - stage.min) / (nextStage.min - stage.min) : 1;
 
+  const openModal = (tab) => {
+    haptic('tap');
+    setLogrosTab(tab);
+  };
+
   const handleLogout = () => {
     Alert.alert(
       'Cerrar sesión',
@@ -169,46 +180,51 @@ export default function ProfileScreen({ navigation }) {
     );
   };
 
+  const reminderSub = !supported
+    ? 'Disponible en la app instalada (APK)'
+    : enabled
+      ? `Aviso diario a las ${String(hour).padStart(2, '0')}:00`
+      : 'Desactivados';
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* 1. Identidad y etapa */}
+        {/* 1. Identidad y etapa (compacta) */}
         <View style={styles.headerCard}>
-          {/* 7 toques seguidos al avatar: logro secreto */}
-          <Pressable onPress={handleAvatarTap} accessible={false}>
-            <View style={[styles.avatar, { borderColor: stage.color }]}>
-              <Text style={styles.avatarText}>
-                {user?.nombre ? user.nombre.substring(0, 2).toUpperCase() : 'FL'}
+          <View style={styles.headerRow}>
+            {/* 7 toques seguidos al avatar: logro secreto */}
+            <Pressable onPress={handleAvatarTap} accessible={false}>
+              <View style={[styles.avatar, { borderColor: stage.color }]}>
+                <Text style={styles.avatarText}>
+                  {user?.nombre ? user.nombre.substring(0, 2).toUpperCase() : 'FL'}
+                </Text>
+              </View>
+            </Pressable>
+            <View style={styles.headerInfo}>
+              <Text style={styles.userName} numberOfLines={1}>
+                {[user?.nombre, user?.apellido].filter(Boolean).join(' ') || 'Jardinero F.L.O.R.A.'}
               </Text>
+              <Text style={styles.userEmail} numberOfLines={1}>
+                {user?.email || 'usuario@flora.cl'}
+              </Text>
+              <View style={[styles.stageTag, { backgroundColor: `${stage.color}22` }]}>
+                <MaterialCommunityIcons name={stage.icon} size={14} color={colors.primaryDark} />
+                <Text style={[styles.stageTagText, { color: colors.primaryDark }]}>
+                  {stage.name} · Nivel {stage.level}
+                </Text>
+              </View>
             </View>
-          </Pressable>
-          <Text style={styles.userName}>
-            {[user?.nombre, user?.apellido].filter(Boolean).join(' ') || 'Jardinero F.L.O.R.A.'}
-          </Text>
-          <Text style={styles.userEmail}>{user?.email || 'usuario@flora.cl'}</Text>
-
-          <View style={[styles.stageTag, { backgroundColor: `${stage.color}22` }]}>
-            <MaterialCommunityIcons name={stage.icon} size={16} color={colors.primaryDark} />
-            <Text style={[styles.stageTagText, { color: colors.primaryDark }]}>
-              {stage.name} · Nivel {stage.level}
-            </Text>
           </View>
 
           <View style={styles.stageTrack}>
-            <View
-              style={[
-                styles.stageFill,
-                { width: `${Math.round(stageProgress * 100)}%`, backgroundColor: stage.color },
-              ]}
-            />
+            <View style={[styles.stageFill, { width: `${Math.round(stageProgress * 100)}%`, backgroundColor: stage.color }]} />
           </View>
-
           {nextStage ? (
             <View style={styles.stageHintRow}>
               <Text style={styles.stageHintInline}>
                 {nextStage.min - bestStreak} {plural(nextStage.min - bestStreak, 'día', 'días')} de racha para
               </Text>
-              <MaterialCommunityIcons name={nextStage.icon} size={15} color={colors.primaryDark} />
+              <MaterialCommunityIcons name={nextStage.icon} size={14} color={colors.primaryDark} />
               <Text style={styles.stageHintInline}>{nextStage.name}</Text>
             </View>
           ) : (
@@ -219,138 +235,106 @@ export default function ProfileScreen({ navigation }) {
         {/* 2. Métricas */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
-            <Ionicons name="flame" size={24} color={streak.current > 0 ? FIRE : colors.border} />
+            <Ionicons name="flame" size={22} color={streak.current > 0 ? FIRE : colors.border} />
             <Text style={styles.statNumber}>{streak.current}</Text>
             <Text style={styles.statLabel}>Racha actual</Text>
           </View>
           <View style={styles.statCard}>
-            <Ionicons name="trophy" size={24} color={GOLD} />
+            <Ionicons name="trophy" size={22} color={GOLD} />
             <Text style={styles.statNumber}>{bestStreak}</Text>
             <Text style={styles.statLabel}>Mejor racha</Text>
           </View>
           <View style={styles.statCard}>
-            <Ionicons name="leaf" size={24} color={colors.primary} />
+            <Ionicons name="leaf" size={22} color={colors.primary} />
             <Text style={styles.statNumber}>{plants.length}</Text>
             <Text style={styles.statLabel}>{plural(plants.length, 'Planta', 'Plantas')}</Text>
           </View>
         </View>
 
-        {/* 3. Logros */}
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>Logros</Text>
-          <Text style={styles.sectionCount}>
-            {unlockedCount} de {achievements.length}
-          </Text>
-        </View>
-
-        {nextAchievement ? (
-          <View style={styles.nextCard}>
-            <Ionicons name="flag" size={18} color={colors.accent} />
-            <Text style={styles.nextText}>
-              Próximo logro: <Text style={styles.bold}>{nextAchievement.title}</Text> ({nextAchievement.value}/
-              {nextAchievement.target})
+        {/* 3. Logros (resumen; el detalle se abre en un modal) */}
+        <View style={styles.card}>
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => openModal('normales')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Logros, ${unlockedCount} de ${achievements.length}. Toca para ver el detalle`}
+          >
+            <View style={[styles.rowIcon, { backgroundColor: `${GOLD}26` }]}>
+              <Ionicons name="trophy" size={18} color={GOLD} />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Logros</Text>
+              <Text style={styles.rowSub} numberOfLines={1}>
+                {nextAchievement
+                  ? `Próximo: ${nextAchievement.title} (${nextAchievement.value}/${nextAchievement.target})`
+                  : '¡Conseguiste todos!'}
+              </Text>
+            </View>
+            <Text style={styles.rowCount}>
+              {unlockedCount}/{achievements.length}
             </Text>
-          </View>
-        ) : (
-          <View style={styles.nextCard}>
-            <Ionicons name="sparkles" size={18} color={GOLD} />
-            <Text style={styles.nextText}>¡Conseguiste todos los logros!</Text>
-          </View>
-        )}
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
 
-        <View style={styles.achGrid}>
-          {achievements.map((item) => (
-            <View
-              key={item.id}
-              style={[styles.achCard, !item.unlocked && styles.achCardLocked]}
-              accessibilityLabel={`${item.title}: ${item.unlocked ? 'conseguido' : `${item.value} de ${item.target}`}`}
-            >
-              <View style={[styles.achIcon, { backgroundColor: item.unlocked ? item.color : '#E0E0E0' }]}>
-                <Ionicons
-                  name={item.unlocked ? item.icon : 'lock-closed'}
-                  size={22}
-                  color={item.unlocked ? '#FFFFFF' : '#9E9E9E'}
-                />
+          {/* Tira de medallas: de un vistazo qué está conseguido */}
+          <View style={styles.medalRow}>
+            {achievements.map((item) => (
+              <View key={item.id} style={[styles.medal, { backgroundColor: item.unlocked ? item.color : '#E0E0E0' }]}>
+                <Ionicons name={item.unlocked ? item.icon : 'lock-closed'} size={13} color={item.unlocked ? '#FFFFFF' : '#9E9E9E'} />
               </View>
-              <Text style={styles.achTitle} numberOfLines={1}>
-                {item.title}
-              </Text>
-              <Text style={styles.achText} numberOfLines={2}>
-                {item.text}
-              </Text>
+            ))}
+          </View>
 
-              {item.unlocked ? (
-                <Text style={[styles.achDone, { color: colors.success }]}>¡Conseguido!</Text>
-              ) : (
-                <View style={styles.achProgressWrap}>
-                  <View style={styles.achTrack}>
-                    <View style={[styles.achFill, { width: `${Math.round((item.value / item.target) * 100)}%` }]} />
-                  </View>
-                  <Text style={styles.achProgressText}>
-                    {item.value}/{item.target}
-                  </Text>
-                </View>
-              )}
+          <View style={styles.divider} />
+
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => openModal('secretos')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Logros secretos, ${secretIds.length} de ${SECRETS.length}. Toca para ver el detalle`}
+          >
+            <View style={[styles.rowIcon, { backgroundColor: colors.tint }]}>
+              <Ionicons name="help" size={18} color={colors.primaryDark} />
             </View>
-          ))}
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Logros secretos</Text>
+              <Text style={styles.rowSub}>Descubre los Easter eggs</Text>
+            </View>
+            <Text style={styles.rowCount}>
+              {secretIds.length}/{SECRETS.length}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
         </View>
 
-        {/* 4. Logros secretos (Easter eggs) */}
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>Logros secretos</Text>
-          <Text style={styles.sectionCount}>
-            {secretIds.length} de {SECRETS.length}
-          </Text>
-        </View>
-        <View style={styles.achGrid}>
-          {SECRETS.map((secret) => {
-            const found = secretIds.includes(secret.id);
-            return (
-              <View
-                key={secret.id}
-                style={[styles.achCard, !found && styles.secretLocked]}
-                accessibilityLabel={found ? `${secret.title}: ${secret.text}` : 'Logro secreto por descubrir'}
+        {/* 4. Accesos rápidos: Recordatorios, Servidor y Papelera */}
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: colors.tint }]}>
+              <Ionicons
+                name={supported && enabled ? 'notifications' : 'notifications-off-outline'}
+                size={18}
+                color={supported && enabled ? colors.accent : colors.textMuted}
+              />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Recordatorios de riego</Text>
+              <Text style={styles.rowSub} numberOfLines={1}>
+                {reminderSub}
+              </Text>
+            </View>
+            {supported && enabled ? (
+              <TouchableOpacity
+                onPress={sendTest}
+                style={styles.iconButton}
+                accessibilityRole="button"
+                accessibilityLabel="Enviar notificación de prueba"
               >
-                <View style={[styles.achIcon, { backgroundColor: found ? secret.color : '#E0E0E0' }]}>
-                  <Ionicons
-                    name={found ? secret.icon : 'help'}
-                    size={22}
-                    color={found ? '#FFFFFF' : '#9E9E9E'}
-                  />
-                </View>
-                <Text style={styles.achTitle} numberOfLines={1}>
-                  {found ? secret.title : '???'}
-                </Text>
-                <Text style={[styles.achText, !found && styles.riddle]} numberOfLines={3}>
-                  {found ? secret.text : SHOW_SECRET_RIDDLES ? secret.riddle : 'Sigue cuidando tus plantas…'}
-                </Text>
-                {found ? <Text style={[styles.achDone, { color: colors.success }]}>¡Descubierto!</Text> : null}
-              </View>
-            );
-          })}
-        </View>
-
-        {/* 5. Temas por rango botánico */}
-        <ThemePicker />
-
-        {/* 6. Recordatorios de riego (notificaciones locales, HU-FLOR-015) */}
-        <View style={styles.reminderCard}>
-          <View style={styles.reminderRow}>
-            <Ionicons
-              name={supported && enabled ? 'notifications' : 'notifications-off-outline'}
-              size={22}
-              color={supported && enabled ? colors.accent : colors.textMuted}
-            />
-            <View style={styles.reminderTextWrap}>
-              <Text style={styles.reminderTitle}>Recordatorios de riego</Text>
-              <Text style={styles.reminderSub}>
-                {!supported
-                  ? 'Disponible en la app instalada (APK). En Expo Go se simulan.'
-                  : enabled
-                    ? `Te avisamos a las ${String(hour).padStart(2, '0')}:00 los días que toque regar`
-                    : 'Activa el interruptor para recibir avisos'}
-              </Text>
-            </View>
+                <Ionicons name="paper-plane-outline" size={16} color={colors.primaryDark} />
+              </TouchableOpacity>
+            ) : null}
             <Switch
               value={supported && enabled}
               onValueChange={setReminders}
@@ -361,59 +345,79 @@ export default function ProfileScreen({ navigation }) {
             />
           </View>
 
-          {supported && enabled ? (
-            <TouchableOpacity style={styles.testButton} onPress={sendTest} accessibilityRole="button">
-              <Ionicons name="paper-plane-outline" size={16} color={colors.primaryDark} />
-              <Text style={styles.testText}>Enviar notificación de prueba (5 s)</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+          <View style={styles.divider} />
 
-        {/* 7. Estado de red y sincronización */}
-        <View style={styles.statusCard}>
-          <View style={styles.statusRow}>
-            <Ionicons
-              name={isOnline ? 'cloud-done' : 'cloud-offline'}
-              size={22}
-              color={isOnline ? colors.success : colors.warning}
-            />
-            <View style={styles.statusTextWrap}>
-              <Text style={styles.statusTitle}>
-                Estado del servidor:{' '}
-                <Text style={isOnline ? styles.onlineText : styles.offlineText}>
-                  {isOnline ? 'Conectado' : 'Sin conexión (modo local)'}
-                </Text>
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: colors.tint }]}>
+              <Ionicons name={isOnline ? 'cloud-done' : 'cloud-offline'} size={18} color={isOnline ? colors.success : colors.warning} />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Estado del servidor</Text>
+              <Text style={[styles.rowSub, { color: isOnline ? colors.success : colors.warning }]} numberOfLines={1}>
+                {isOnline ? 'Conectado' : 'Sin conexión (modo local)'}
+                {pendingCount > 0
+                  ? ` · ${pendingCount} ${plural(pendingCount, 'pendiente', 'pendientes')}`
+                  : ''}
               </Text>
-              {pendingCount > 0 ? (
-                <Text style={styles.pendingText}>
-                  {pendingCount} {plural(pendingCount, 'registro pendiente', 'registros pendientes')} de sincronización
-                </Text>
-              ) : null}
             </View>
           </View>
+
+          <View style={styles.divider} />
+
+          {/* Papelera de plantas (eliminación suave: se pueden restaurar durante 7 días) */}
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => navigation.navigate('PlantTrash')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Papelera de plantas, ${trashCount} ${plural(trashCount, 'planta', 'plantas')}`}
+          >
+            <View style={[styles.rowIcon, { backgroundColor: colors.tint }]}>
+              <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Papelera de plantas</Text>
+              <Text style={styles.rowSub}>
+                {trashCount > 0
+                  ? `${trashCount} ${plural(trashCount, 'planta', 'plantas')} que puedes restaurar`
+                  : 'Vacía'}
+              </Text>
+            </View>
+            {trashCount > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{trashCount}</Text>
+              </View>
+            ) : null}
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
         </View>
 
-        {/* Papelera de plantas (eliminación suave: se pueden restaurar durante 7 días) */}
-        <TouchableOpacity
-          style={styles.trashRow}
-          onPress={() => navigation.navigate('PlantTrash')}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel={`Papelera de plantas, ${trashCount} ${plural(trashCount, 'planta', 'plantas')}`}
-        >
-          <Ionicons name="trash-outline" size={22} color={colors.textMuted} />
-          <View style={styles.trashText}>
-            <Text style={styles.trashTitle}>Papelera de plantas</Text>
-            <Text style={styles.trashSub}>
-              {trashCount > 0
-                ? `${trashCount} ${plural(trashCount, 'planta', 'plantas')} que puedes restaurar`
-                : 'Vacía'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-        </TouchableOpacity>
+        {/* 5. Temas por rango botánico (se despliega al tocar) */}
+        <View style={styles.card}>
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => {
+              haptic('tap');
+              setThemesOpen((open) => !open);
+            }}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: themesOpen }}
+            accessibilityLabel="Temas de la app"
+          >
+            <View style={[styles.rowIcon, { backgroundColor: colors.tint }]}>
+              <Ionicons name="color-palette-outline" size={18} color={colors.primaryDark} />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>Temas</Text>
+              <Text style={styles.rowSub}>Se desbloquean con tu rango botánico</Text>
+            </View>
+            <Ionicons name={themesOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+          {themesOpen ? <ThemePicker /> : null}
+        </View>
 
-        {/* 8. Cierre de sesión */}
+        {/* 6. Cierre de sesión */}
         <TouchableOpacity
           style={styles.logoutButton}
           onPress={handleLogout}
@@ -427,9 +431,101 @@ export default function ProfileScreen({ navigation }) {
 
         {/* 5 toques seguidos abren el panel oculto de demostración */}
         <SecretTapArea taps={5} onUnlock={() => setDemoOpen(true)} style={styles.versionArea}>
-          <Text style={styles.versionText}>F.L.O.R.A. v2.5.0 • Duoc UC Portafolio de Título</Text>
+          <Text style={styles.versionText}>F.L.O.R.A. {APP_VERSION} • Duoc UC Portafolio de Título</Text>
         </SecretTapArea>
       </ScrollView>
+
+      {/* Modal de logros (normales y secretos) */}
+      <Modal visible={logrosTab !== null} animationType="slide" onRequestClose={() => setLogrosTab(null)}>
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Logros</Text>
+            <TouchableOpacity
+              onPress={() => setLogrosTab(null)}
+              style={styles.closeButton}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar logros"
+            >
+              <Ionicons name="close" size={22} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.tabs}>
+            {[
+              { id: 'normales', label: `Logros ${unlockedCount}/${achievements.length}` },
+              { id: 'secretos', label: `Secretos ${secretIds.length}/${SECRETS.length}` },
+            ].map((tab) => {
+              const active = logrosTab === tab.id;
+              return (
+                <TouchableOpacity
+                  key={tab.id}
+                  style={[styles.tab, active && styles.tabActive]}
+                  onPress={() => setLogrosTab(tab.id)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <ScrollView contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
+            {logrosTab === 'secretos'
+              ? SECRETS.map((secret) => {
+                  const found = secretIds.includes(secret.id);
+                  return (
+                    <View
+                      key={secret.id}
+                      style={[styles.achRow, !found && styles.secretLocked]}
+                      accessibilityLabel={found ? `${secret.title}: ${secret.text}` : 'Logro secreto por descubrir'}
+                    >
+                      <View style={[styles.achIcon, { backgroundColor: found ? secret.color : '#E0E0E0' }]}>
+                        <Ionicons name={found ? secret.icon : 'help'} size={20} color={found ? '#FFFFFF' : '#9E9E9E'} />
+                      </View>
+                      <View style={styles.rowText}>
+                        <Text style={styles.achTitle}>{found ? secret.title : '???'}</Text>
+                        <Text style={[styles.achText, !found && styles.riddle]}>
+                          {found ? secret.text : SHOW_SECRET_RIDDLES ? secret.riddle : 'Sigue cuidando tus plantas…'}
+                        </Text>
+                      </View>
+                      {found ? <Text style={[styles.achDone, { color: colors.success }]}>¡Descubierto!</Text> : null}
+                    </View>
+                  );
+                })
+              : achievements.map((item) => (
+                  <View
+                    key={item.id}
+                    style={[styles.achRow, !item.unlocked && styles.achRowLocked]}
+                    accessibilityLabel={`${item.title}: ${item.unlocked ? 'conseguido' : `${item.value} de ${item.target}`}`}
+                  >
+                    <View style={[styles.achIcon, { backgroundColor: item.unlocked ? item.color : '#E0E0E0' }]}>
+                      <Ionicons
+                        name={item.unlocked ? item.icon : 'lock-closed'}
+                        size={20}
+                        color={item.unlocked ? '#FFFFFF' : '#9E9E9E'}
+                      />
+                    </View>
+                    <View style={styles.rowText}>
+                      <Text style={styles.achTitle}>{item.title}</Text>
+                      <Text style={styles.achText}>{item.text}</Text>
+                      {!item.unlocked ? (
+                        <View style={styles.achProgressWrap}>
+                          <View style={styles.achTrack}>
+                            <View style={[styles.achFill, { width: `${Math.round((item.value / item.target) * 100)}%` }]} />
+                          </View>
+                          <Text style={styles.achProgressText}>
+                            {item.value}/{item.target}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    {item.unlocked ? <Text style={[styles.achDone, { color: colors.success }]}>¡Conseguido!</Text> : null}
+                  </View>
+                ))}
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
 
       <DemoPanel visible={demoOpen} onClose={() => setDemoOpen(false)} />
     </SafeAreaView>
@@ -438,52 +534,52 @@ export default function ProfileScreen({ navigation }) {
 
 const makeStyles = (colors) => ({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
-  bold: { fontWeight: typography.weight.bold },
+  content: { padding: spacing.md, paddingBottom: spacing.lg },
 
   headerCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
-    alignItems: 'center',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
     borderColor: colors.tint,
     borderWidth: 1,
     ...shadow.sm,
   },
+  headerRow: { flexDirection: 'row', alignItems: 'center' },
+  headerInfo: { flex: 1, marginLeft: spacing.md },
   avatar: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: colors.primary,
-    borderWidth: 4,
+    borderWidth: 3,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.xs,
   },
   avatarText: { color: colors.surface, fontSize: typography.size.lg, fontWeight: typography.weight.bold },
-  userName: { fontSize: typography.size.lg, fontWeight: typography.weight.bold, color: colors.primaryDark },
-  userEmail: { fontSize: typography.size.sm, color: colors.textMuted, marginTop: 2 },
+  userName: { fontSize: typography.size.md, fontWeight: typography.weight.bold, color: colors.primaryDark },
+  userEmail: { fontSize: typography.size.xs, color: colors.textMuted, marginTop: 1 },
   stageTag: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
     gap: 6,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
     borderRadius: radius.pill,
-    marginTop: spacing.sm,
+    marginTop: 6,
   },
   stageTagText: { fontWeight: typography.weight.semibold, fontSize: typography.size.xs },
   stageTrack: {
     alignSelf: 'stretch',
-    height: 8,
+    height: 7,
     borderRadius: 4,
     backgroundColor: colors.tint,
-    marginTop: spacing.md,
+    marginTop: spacing.sm + 2,
     overflow: 'hidden',
   },
-  stageFill: { height: 8, borderRadius: 4 },
-  stageHint: { fontSize: typography.size.xs, color: colors.textMuted, fontWeight: typography.weight.medium, marginTop: 6 },
+  stageFill: { height: 7, borderRadius: 4 },
+  stageHint: { fontSize: typography.size.xs, color: colors.textMuted, fontWeight: typography.weight.medium, marginTop: 6, textAlign: 'center' },
   stageHintRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -494,12 +590,12 @@ const makeStyles = (colors) => ({
   },
   stageHintInline: { fontSize: typography.size.xs, color: colors.textMuted, fontWeight: typography.weight.medium },
 
-  statsRow: { flexDirection: 'row', marginBottom: spacing.md },
+  statsRow: { flexDirection: 'row', marginBottom: spacing.sm, marginHorizontal: -4 },
   statCard: {
     flex: 1,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.sm,
     alignItems: 'center',
     marginHorizontal: 4,
@@ -507,113 +603,86 @@ const makeStyles = (colors) => ({
     borderWidth: 1,
     ...shadow.sm,
   },
-  statNumber: { fontSize: typography.size.xl, fontWeight: typography.weight.bold, color: colors.primaryDark, marginVertical: 2 },
+  statNumber: { fontSize: typography.size.lg, fontWeight: typography.weight.bold, color: colors.primaryDark, marginVertical: 1 },
   statLabel: { fontSize: typography.size.xs, color: colors.textMuted, fontWeight: typography.weight.medium },
 
-  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: spacing.sm },
-  sectionTitle: { fontSize: typography.size.md, fontWeight: typography.weight.bold, color: colors.text },
-  sectionCount: { fontSize: typography.size.sm, fontWeight: typography.weight.semibold, color: colors.accent },
-  nextCard: {
+  // Tarjeta con filas (logros, accesos rápidos, temas)
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    marginBottom: spacing.sm,
+    borderColor: colors.tint,
+    borderWidth: 1,
+    overflow: 'hidden',
+    ...shadow.sm,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2, minHeight: 56 },
+  rowIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, marginHorizontal: spacing.sm + 2 },
+  rowTitle: { fontSize: typography.size.sm, fontWeight: typography.weight.bold, color: colors.text },
+  rowSub: { fontSize: typography.size.xs, color: colors.textMuted, marginTop: 1 },
+  rowCount: { fontSize: typography.size.sm, fontWeight: typography.weight.semibold, color: colors.accent, marginRight: 6 },
+  divider: { height: 1, backgroundColor: colors.tint, marginHorizontal: spacing.md },
+  iconButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.tint,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  badge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    marginRight: 6,
+  },
+  badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: typography.weight.bold },
+  medalRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: spacing.md, paddingBottom: spacing.sm + 2 },
+  medal: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+
+  // Modal de logros
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing.md, paddingBottom: spacing.sm },
+  modalTitle: { fontSize: typography.size.lg, fontWeight: typography.weight.bold, color: colors.primaryDark },
+  closeButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
+  tabs: { flexDirection: 'row', marginHorizontal: spacing.md, backgroundColor: colors.tint, borderRadius: radius.pill, padding: 3 },
+  tab: { flex: 1, paddingVertical: 8, borderRadius: radius.pill, alignItems: 'center' },
+  tabActive: { backgroundColor: colors.surface, ...shadow.sm },
+  tabText: { fontSize: typography.size.xs, fontWeight: typography.weight.semibold, color: colors.textMuted },
+  tabTextActive: { color: colors.primaryDark },
+  modalContent: { padding: spacing.md, paddingBottom: spacing.xl },
+  achRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.accentTint,
-    borderRadius: radius.md,
-    padding: spacing.sm + 4,
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  nextText: { flex: 1, marginLeft: spacing.sm, fontSize: typography.size.sm, color: colors.text },
-
-  achGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: spacing.sm },
-  achCard: {
-    width: '48.5%',
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     padding: spacing.sm + 4,
-    marginBottom: spacing.sm + 2,
+    marginBottom: spacing.sm,
     borderColor: colors.tint,
     borderWidth: 1,
-    ...shadow.sm,
   },
-  achCardLocked: { backgroundColor: '#FAFAFA' },
+  achRowLocked: { backgroundColor: '#FAFAFA' },
   secretLocked: { backgroundColor: colors.tint, borderStyle: 'dashed', borderColor: colors.border },
   riddle: { fontStyle: 'italic' },
-  achIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
+  achIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   achTitle: { fontSize: typography.size.sm, fontWeight: typography.weight.bold, color: colors.text },
-  achText: { fontSize: typography.size.xs, color: colors.textMuted, marginTop: 2, minHeight: 32 },
-  achDone: { fontSize: typography.size.xs, fontWeight: typography.weight.bold, marginTop: 6 },
+  achText: { fontSize: typography.size.xs, color: colors.textMuted, marginTop: 2 },
+  achDone: { fontSize: typography.size.xs, fontWeight: typography.weight.bold },
   achProgressWrap: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   achTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#E8E8E8', overflow: 'hidden' },
   achFill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
   achProgressText: { fontSize: 11, fontWeight: typography.weight.semibold, color: colors.textMuted, marginLeft: 8 },
 
-  reminderCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginTop: spacing.sm,
-    borderColor: colors.tint,
-    borderWidth: 1,
-    ...shadow.sm,
-  },
-  reminderRow: { flexDirection: 'row', alignItems: 'center' },
-  reminderTextWrap: { flex: 1, marginHorizontal: spacing.sm },
-  reminderTitle: { fontSize: typography.size.sm, fontWeight: typography.weight.bold, color: colors.text },
-  reminderSub: { fontSize: typography.size.xs, color: colors.textMuted, marginTop: 2 },
-  testButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: colors.tint,
-    borderRadius: radius.pill,
-    paddingVertical: 8,
-    paddingHorizontal: spacing.md,
-    marginTop: spacing.sm + 2,
-  },
-  testText: { fontSize: typography.size.xs, fontWeight: typography.weight.semibold, color: colors.primaryDark, marginLeft: 6 },
-  statusCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
-    borderColor: colors.tint,
-    borderWidth: 1,
-    ...shadow.sm,
-  },
-  statusRow: { flexDirection: 'row', alignItems: 'center' },
-  statusTextWrap: { flex: 1, marginLeft: spacing.sm },
-  statusTitle: { fontSize: typography.size.sm, fontWeight: typography.weight.bold, color: colors.text },
-  onlineText: { color: colors.success, fontWeight: typography.weight.bold },
-  offlineText: { color: colors.warning, fontWeight: typography.weight.bold },
-  pendingText: { fontSize: typography.size.xs, color: colors.warning, marginTop: 2 },
-
-  trashRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    borderColor: colors.tint,
-    borderWidth: 1,
-    ...shadow.sm,
-  },
-  trashText: { flex: 1, marginHorizontal: spacing.sm },
-  trashTitle: { fontSize: typography.size.sm, fontWeight: typography.weight.bold, color: colors.text },
-  trashSub: { fontSize: typography.size.xs, color: colors.textMuted, marginTop: 2 },
   logoutButton: {
     flexDirection: 'row',
     backgroundColor: colors.dangerTint,
     borderRadius: radius.md,
-    minHeight: 52,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderColor: '#FFCDD2',

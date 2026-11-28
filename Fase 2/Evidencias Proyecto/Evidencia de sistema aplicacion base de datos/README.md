@@ -28,28 +28,36 @@ flora_app/
 │   ├── icon.png                  # Ícono principal del lanzador de la aplicación
 │   └── notification-icon.png     # Ícono monocromático nativo para notificaciones Android
 ├── src/
-│   ├── components/               # Componentes UI reutilizables (CertaintyBadge, DemoPanel,
-│   │                             # DynamicPlantMascot, MascotaWidget, PhotoPicker,
-│   │                             # ThemePicker, WeatherCard, WeekStrip, etc.)
+│   ├── components/               # Componentes UI reutilizables (CertaintyBadge, ConnectionBanner,
+│   │                             # DemoPanel, DynamicPlantMascot, ErrorState, FormField,
+│   │                             # HistogramChart, LoadingState, MascotaWidget,
+│   │                             # MonthCalendarModal, PhotoPicker, PlantCard, PlantThumb,
+│   │                             # PrimaryButton, ScreenPlaceholder, SeasonalClimateCard,
+│   │                             # Secrettaparea, SymptomDiagnosisModal, ThemePicker,
+│   │                             # Warmup, WeatherCard, WeekStrip)
 │   ├── config/                   # appConfig.js (Resolución dinámica de entornos Dev/Prod)
 │   ├── context/                  # Estado global reactivo: AuthContext, NotificationsContext,
 │   │                             # PetContext, PlantsContext, ThemeContext
 │   ├── data/                     # quiz.js (Reglas heurísticas), species.json (Catálogo local)
 │   ├── hooks/                    # useNetworkStatus.js (Detección de conectividad en tiempo real)
 │   ├── mocks/                    # Datos simulados para pruebas y modo demostración (auth, plants)
-│   ├── navigation/               # AppNavigator, AuthStack, RootNavigator, ScanStack, navigationRef
+│   ├── navigation/               # AppNavigator, AuthStack, navigationRef, RootNavigator, ScanStack
 │   ├── polyfills/                # Compatibilidad de APIs nativas en entorno Hermes/Expo
-│   ├── screens/                  # Vistas: Login, Register, VerifyCode, Home, Scan, ManualQuiz,
-│   │                             # EnvironmentScan, CompatibilityResult, Diagnosis,
-│   │                             # WateringSchedule, PlantDetail, PlantHistory,
-│   │                             # PlantProgress, PlantTrash, Profile
+│   ├── screens/                  # Vistas: CompatibilityResultScreen, DiagnosisScreen,
+│   │                             # EnvironmentScanScreen, HomeScreen, LoginScreen,
+│   │                             # ManualQuizScreen, PlantDetailScreen, PlantHistoryScreen,
+│   │                             # PlantProgressScreen, PlantTrashScreen, ProfileScreen,
+│   │                             # RegisterScreen, ScanScreen, VerifyCodeScreen,
+│   │                             # WateringScheduleScreen
 │   ├── services/                 # Capa de negocio, red y persistencia:
+│   │                             # - Actividad y sincronización: activityDays.js, activityEvents.js,
+│   │                             #   syncService.js
 │   │                             # - Resiliencia y API: aiCircuit.js, api.js, apiClient.js,
 │   │                             #   config.js, demoSettings.js, plantIdService.js,
 │   │                             #   weatherService.js
 │   │                             # - Persistencia Offline: db.js, db.web.js, historyDb.js,
 │   │                             #   photoStorage.js, plantPhotosDb.js, plantTrash.js,
-│   │                             #   syncService.js, tokenStorage.js
+│   │                             #   tokenStorage.js
 │   │                             # - Dominio y Gamificación: authService.js, diagnosisService.js,
 │   │                             #   imageService.js, lightService.js, notificationService.js,
 │   │                             #   photoUploadService.js, plantService.js, secretAchievements.js
@@ -57,19 +65,27 @@ flora_app/
 │   │                             # tipografía escalable y contraste WCAG 2.1 AA)
 │   ├── utils/                    # Funciones puras y algoritmos: base64.js, certainty.js,
 │   │                             # compatibility.js, compressPhoto.js, dates.js, haptics.js,
-│   │                             # light.js, petFsm.js, plantPayload.js, reminders.js,
-│   │                             # schedule.js, seasonal.js, streak.js, timeAgo.js,
-│   │                             # validation.js, watering.js
+│   │                             # light.js, mascotEffects.js, petFsm.js, plantPayload.js,
+│   │                             # reminders.js, schedule.js, seasonal.js, streak.js,
+│   │                             # timeAgo.js, validation.js, watering.js
 │   └── widgets/                  # Widget nativo de pantalla de inicio Android:
 │                                 # RiegoWidget.js, widgetSync.js, widgetTaskHandler.js
+├── .easignore                    # Exclusiones para compilaciones en EAS Build
+├── .gitignore                    # Control de exclusiones del repositorio Git
+├── AGENTS.md                     # Directrices y contexto de agentes/desarrollo del repositorio
 ├── App.js                        # Punto de entrada principal de la aplicación
 ├── app.json                      # Configuración nativa de Expo (v2.0.0 / versionCode 2)
+├── CLAUDE.md                     # Notas y convenciones técnicas del proyecto
 ├── eas.json                      # Perfiles de compilación en la nube (EAS Build)
 ├── guia_usuario.md               # Manual operativo estandarizado (ISO/IEC/IEEE 26514)
+├── index.js                      # Registro raíz del entrypoint de Expo/React Native
+├── LICENSE                       # Licencia del proyecto
 ├── metro.config.js               # Configuración del empaquetador Metro Bundler
 ├── package.json                  # Dependencias y scripts de ejecución
+├── package-lock.json             # Árbol exacto de versiones de dependencias npm
+├── README.md                     # Documentación general del repositorio
+├── tsconfig.json                 # Configuración de TypeScript / verificación de tipos
 └── verificar_flora.ps1           # Script automatizado de auditoría y verificación local
-
 ### Servidor Backend (`flora_backend/`)
 ```text
 flora_backend/

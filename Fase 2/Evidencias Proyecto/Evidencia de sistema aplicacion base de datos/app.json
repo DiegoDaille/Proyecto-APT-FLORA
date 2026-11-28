@@ -64,7 +64,8 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "eas": {

@@ -41,7 +41,7 @@ Al ingresar, visualizará la pestaña **Jardín**, que concentra el contexto cli
 - **Acciones Directas sobre cada Planta de "Mi Jardín":** Al seleccionar cualquiera de los ejemplares guardados en su colección, se despliegan **3 opciones principales de gestión**:
   1. **Reportar Síntoma:** Abre el módulo de diagnóstico fitopatológico para evaluar manchas, plagas o estrés hídrico sobre ese ejemplar específico.
   2. **Antes vs. Hoy (Seguimiento Visual):** Permite capturar una fotografía actualizada de la planta y compararla lado a lado con su registro inicial para documentar su crecimiento y **sumar avance a su racha diaria**.
-  3. **Eliminar Planta:** Retira el ejemplar de su jardín activo enviándolo de forma segura a la **Papelera** de su perfil, evitando pérdidas accidentales de información.
+  3. **Eliminar Planta:** Retira el ejemplar de su jardín activo enviándolo de forma segura a la **Papelera** de su perfil (donde se conserva durante **7 días** antes del borrado definitivo, preservando su racha e historial al restaurar).
 
 ---
 
@@ -79,6 +79,7 @@ Esta funcionalidad opera como la continuación directa del proceso de reconocimi
 3. **Diagnóstico de Compatibilidad Lumínica y Estacional en Tiempo Real:** El sistema cruza automáticamente la intensidad lumínica captada en el entorno con los parámetros ideales de exposición solar de la especie y la **estación del año vigente**:
    - **Clasificación del Espacio:** Indica en pantalla si el lugar evaluado resulta **Óptimo**, **Aceptable** o **Riesgoso** antes de guardar la planta en su jardín.
    - **Recomendación Adaptativa según Luz y Estación:** Entrega sugerencias prácticas ajustadas tanto a la luminosidad medida como a la temporada actual (por ejemplo, alertando sobre exceso de radiación directa en primavera/verano para prevenir quemaduras foliares o recomendando acercar el ejemplar a fuentes de luz natural durante otoño/invierno).
+   
 ## 6. Diagnóstico Fitopatológico y Control de Plagas
 Si observa deterioro físico en alguno de sus ejemplares:
 1. Ingrese a la ficha de la planta desde **Jardín** y seleccione **Diagnosticar Salud**.
@@ -97,8 +98,10 @@ Si observa deterioro físico en alguno de sus ejemplares:
 - **Ficha de Planta y 3 Acciones Operativas ("Mi Jardín"):** Al seleccionar cualquier ejemplar guardado en **Mi Jardín**, podrá consultar su fotografía, requerimientos de luz y agua, insignia de origen de identificación, historial cronológico de riegos y **tres acciones principales**:
   1. **Reportar síntoma:** Abre directamente el asistente de diagnóstico fitopatológico para evaluar plagas o enfermedades visibles en ese ejemplar.
   2. **Antes vs. Hoy (Seguimiento Visual y Racha):** Permite capturar una fotografía actualizada de la planta para compararla lado a lado con su imagen inicial de registro. Además de documentar el crecimiento o recuperación del ejemplar, **registrar una foto comparativa incrementa su racha diaria**, ofreciendo una vía adicional de seguimiento en días sin riego programado.
-  3. **Eliminar planta:** Traslada el ejemplar a la **Papelera** local mediante borrado seguro (*soft delete*), cancelando sus recordatorios pendientes sin pérdida irreversible inmediata (pudiendo restaurarse desde **Perfil $\rightarrow$ Papelera**).
-- **Registro de Riego, Notificaciones y Motor de Racha Multi-Evento:** Al marcar un riego como completado, el dispositivo emite una confirmación háptica (vibración), reinicia automáticamente la cuenta regresiva hacia el siguiente ciclo y sincroniza el widget de pantalla de inicio. Su racha diaria avanza de forma idempotente (1 punto por día calendario) al cumplir cualquiera de tres acciones clave: **registrar una planta nueva**, **completar un riego en Agenda** o **capturar una foto evolutiva "Antes vs. Hoy"**. Si visualiza el aviso *"Recordatorios desactivados (actívalos en Perfil)"*, tóquelo o diríjase a **Perfil** para habilitar las alertas locales programadas en el teléfono.
+  3. **Eliminar planta:** Traslada el ejemplar a la **Papelera** (donde se conserva durante **7 días** antes del borrado definitivo, preservando su racha e historial al restaurar), cancelando sus recordatorios pendientes y permitiendo restaurarlo desde **Perfil $\rightarrow$ Papelera**.
+- **Registro de Riego, Notificaciones y Racha hasta 100 Días:** Al marcar un riego como completado, el dispositivo emite una confirmación háptica, reinicia la cuenta regresiva y actualiza el widget. Su racha diaria avanza (1 punto por día calendario) mediante acciones válidas: **registrar una planta nueva**, **completar un riego en Agenda** o **capturar una foto comparativa "Antes vs. Hoy"**, permitiéndole avanzar hasta el hito de **100 días** y desbloquear su **animación GIF conmemorativa**. Si visualiza el aviso *"Recordatorios desactivados (actívalos en Perfil)"*, tóquelo o vaya a **Perfil** para activar las alertas locales.
+
+---
 
 ## 8. Perfil, Personalización por Nivel, Papelera y Trabajo Sin Internet ("Perfil")
 
@@ -114,15 +117,17 @@ Desde la pestaña inferior **Perfil**, puede administrar su cuenta, personalizar
 
 ---
 
-## 9. Resolución de Problemas Frecuentes (Troubleshooting) e Integridad de Datos
+## 9. Resolución de Problemas Frecuentes (Troubleshooting) y Resguardo de Datos
 
 | Situación / Mensaje en Pantalla | Causa Probable | Acción Recomendada |
 | :--- | :--- | :--- |
-| **"No pudimos procesar la imagen"** o baja confianza de acierto | Fotografía desenfocada, a contraluz, con exceso de sombras o especie poco visible. | Ubique la planta bajo luz natural indirecta, centre una sola hoja y presione **Reintentar** o **Usar cuestionario** (*Smart Fallback*). |
-| **El clima local no aparece o no se actualiza** en la pantalla principal | Permiso de ubicación denegado o falta de conexión a internet al consultar el servicio meteorológico. | Habilite el permiso de **Ubicación** para **F.L.O.R.A.** en los ajustes de Android y verifique su conexión de red. |
-| **El código 2FA (OTP) no llega** o indica que ha expirado | Correo filtrado en *Spam* o superación de la ventana de seguridad de **5 minutos (`300 s`)**. | Revise la bandeja de correo no deseado, aguarde el enfriamiento de **30 segundos** y presione **Reenviar código**. |
-| **Pérdida de conexión Wi-Fi o datos móviles** dentro del invernadero | Zonas sin cobertura de red en terreno durante la jornada operativa. | Continúe registrando riegos y consultas normalmente; **SQLite** resguarda los datos localmente y los sincroniza al volver la señal. |
-| **No suenan los recordatorios de riego** o no se actualiza el widget | Notificaciones locales desactivadas o widget sin refresco en segundo plano. | Ingrese a **Perfil**, habilite **Notificaciones Locales** y verifique que el widget **Riego F.L.O.R.A.** esté anclado en su pantalla de inicio. |
-| **Eliminación accidental de una planta** desde Mi Jardín | Selección involuntaria de la opción **Eliminar planta** en la ficha del ejemplar. | Ingrese a **Perfil $\rightarrow$ Papelera**, localice el ejemplar eliminado y presione **Restaurar** para devolverlo íntegro a su jardín. |
+| **Error al identificar imagen o baja certeza** | Fotografía borrosa, a contraluz, con sombras o especie fuera de cobertura fotográfica. | Use luz indirecta, enfoque una hoja o flor y reintente, o utilice el cuestionario / respaldo manual asistido (*Smart Fallback*). |
+| **El clima local no aparece o no se actualiza** | Permiso de ubicación desactivado o falta de conexión a internet. | Active **Ubicación** para **F.L.O.R.A.** en Android y verifique su conexión de red. |
+| **El código 2FA (OTP) no llega o expiró** | Correo en *Spam* o ventana de **5 minutos (`300 s`)** vencida. | Revise *Spam*, espere **30 segundos** de enfriamiento y presione **Reenviar código**. |
+| **Sin conexión en invernadero o terreno** | Zona sin señal Wi-Fi o datos móviles. | Siga trabajando sin conexión en **SQLite**; los datos se sincronizarán al volver la red. |
+| **Recordatorios no suenan o widget no cambia** | Notificaciones locales apagadas o widget sin actualizar/anclar. | Active **Notificaciones Locales** en **Perfil** y revise que el widget **Riego F.L.O.R.A.** esté en su pantalla de inicio. |
+| **Planta eliminada por error** | Selección accidental de **Eliminar planta**. | Entre a **Perfil $\rightarrow$ Papelera** (retención de **7 días**) y presione **Restaurar** para recuperar su planta, historial y racha. |
 
-> **Nota de Arquitectura y Borrado Seguro (*Code Freeze* — Versión 2.0.0):** Con el objetivo de proteger la integridad referencial en **PostgreSQL (3NF)** y evitar pérdidas accidentales de información en entornos *Offline-First* (**SQLite**), **F.L.O.R.A. v2.0.0** implementa un protocolo de **eliminación lógica en dos etapas (*Soft Delete* + Papelera)**: al eliminar un ejemplar desde el jardín, sus alertas locales se cancelan de inmediato y el registro pasa a cuarentena recuperable en **Papelera**, permitiendo su restauración íntegra o su purga definitiva controlada.
+Para cuidar su información en el día a día, procure tomar fotos nítidas dentro del formato (`JPEG`, `PNG`, `WEBP`) y límite de **2 MB**, revisar la **Papelera** dentro de los **7 días** ante cualquier eliminación accidental y permitir que la aplicación sincronice cuando cuente con conexión a internet.
+
+> **Resguardo de Datos y Eliminación Segura (Versión 2.0.0):** Al eliminar una planta desde **Mi Jardín**, sus recordatorios locales pendientes se cancelan de inmediato y el ejemplar pasa a la **Papelera** por un plazo de **7 días** antes de su eliminación definitiva. Si lo eliminó por error, puede **Restaurarlo** desde **Perfil → Papelera** conservando su racha y su historial de riegos. Si trabajó sin conexión en **SQLite**, los cambios se sincronizan automáticamente al recuperar señal de internet, y las fotografías de seguimiento (*Antes vs. Hoy*) deben cumplir los formatos `JPEG`, `PNG` o `WEBP` con un máximo de **2 MB** por archivo.

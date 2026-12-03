@@ -23,69 +23,90 @@ El sistema implementa una arquitectura cliente-servidor bajo la metodología **1
 ```text
 flora_app/
 ├── assets/
-│   ├── mascot/                   # Estados gráficos deterministas de "Espina" (FSM)
-│   ├── favicon.ico               # Ícono web de la aplicación
-│   ├── icon.png                  # Ícono principal del lanzador de la aplicación
-│   └── notification-icon.png     # Ícono monocromático nativo para notificaciones Android
+│   ├── mascot/
+│   │   ├── gif/                    # Animaciones GIF de la mascota "Espina"
+│   │   ├── cactus_blooming.png     # Estado determinista: floreciendo
+│   │   ├── cactus_excited.png      # Estado determinista: emocionado
+│   │   ├── cactus_happy.png        # Estado determinista: feliz
+│   │   ├── cactus_neutral.png      # Estado determinista: neutral
+│   │   ├── cactus_sad.png          # Estado determinista: sediento/triste
+│   │   └── cactus_sleeping.png     # Estado determinista: durmiendo
+│   ├── android-icon-background.png # Capa de fondo del ícono adaptativo Android
+│   ├── android-icon-foreground.png # Capa frontal del ícono adaptativo Android
+│   ├── android-icon-monochrome.png # Capa monocromática del ícono adaptativo Android
+│   ├── favicon.ico                 # Ícono web de la aplicación
+│   ├── icon.png                    # Ícono principal del lanzador de la aplicación
+│   ├── notification-icon.png       # Ícono monocromático nativo para notificaciones Android
+│   └── splash-icon.png             # Imagen de pantalla de carga (splash)
+├── scripts/
+│   └── preparar_gifs.mjs           # Script auxiliar para preparación de assets GIF
 ├── src/
-│   ├── components/               # Componentes UI reutilizables (CertaintyBadge, ConnectionBanner,
-│   │                             # DemoPanel, DynamicPlantMascot, ErrorState, FormField,
-│   │                             # HistogramChart, LoadingState, MascotaWidget,
-│   │                             # MonthCalendarModal, PhotoPicker, PlantCard, PlantThumb,
-│   │                             # PrimaryButton, ScreenPlaceholder, SeasonalClimateCard,
-│   │                             # Secrettaparea, SymptomDiagnosisModal, ThemePicker,
-│   │                             # Warmup, WeatherCard, WeekStrip)
-│   ├── config/                   # appConfig.js (Resolución dinámica de entornos Dev/Prod)
-│   ├── context/                  # Estado global reactivo: AuthContext, NotificationsContext,
-│   │                             # PetContext, PlantsContext, ThemeContext
-│   ├── data/                     # quiz.js (Reglas heurísticas), species.json (Catálogo local)
-│   ├── hooks/                    # useNetworkStatus.js (Detección de conectividad en tiempo real)
-│   ├── mocks/                    # Datos simulados para pruebas y modo demostración (auth, plants)
-│   ├── navigation/               # AppNavigator, AuthStack, navigationRef, RootNavigator, ScanStack
-│   ├── polyfills/                # Compatibilidad de APIs nativas en entorno Hermes/Expo
-│   ├── screens/                  # Vistas: CompatibilityResultScreen, DiagnosisScreen,
-│   │                             # EnvironmentScanScreen, HomeScreen, LoginScreen,
-│   │                             # ManualQuizScreen, PlantDetailScreen, PlantHistoryScreen,
-│   │                             # PlantProgressScreen, PlantTrashScreen, ProfileScreen,
-│   │                             # RegisterScreen, ScanScreen, VerifyCodeScreen,
-│   │                             # WateringScheduleScreen
-│   ├── services/                 # Capa de negocio, red y persistencia:
-│   │                             # - Actividad y sincronización: activityDays.js, activityEvents.js,
-│   │                             #   syncService.js
-│   │                             # - Resiliencia y API: aiCircuit.js, api.js, apiClient.js,
-│   │                             #   config.js, demoSettings.js, plantIdService.js,
-│   │                             #   weatherService.js
-│   │                             # - Persistencia Offline: db.js, db.web.js, historyDb.js,
-│   │                             #   photoStorage.js, plantPhotosDb.js, plantTrash.js,
-│   │                             #   tokenStorage.js
-│   │                             # - Dominio y Gamificación: authService.js, diagnosisService.js,
-│   │                             #   imageService.js, lightService.js, notificationService.js,
-│   │                             #   photoUploadService.js, plantService.js, secretAchievements.js
-│   ├── theme/                    # theme.js, themes.js (Tokens de diseño, paletas dinámicas,
-│   │                             # tipografía escalable y contraste WCAG 2.1 AA)
-│   ├── utils/                    # Funciones puras y algoritmos: base64.js, certainty.js,
-│   │                             # compatibility.js, compressPhoto.js, dates.js, haptics.js,
-│   │                             # light.js, mascotEffects.js, petFsm.js, plantPayload.js,
-│   │                             # reminders.js, schedule.js, seasonal.js, streak.js,
-│   │                             # timeAgo.js, validation.js, watering.js
-│   └── widgets/                  # Widget nativo de pantalla de inicio Android:
-│                                 # RiegoWidget.js, widgetSync.js, widgetTaskHandler.js
-├── .easignore                    # Exclusiones para compilaciones en EAS Build
-├── .gitignore                    # Control de exclusiones del repositorio Git
-├── AGENTS.md                     # Directrices y contexto de agentes/desarrollo del repositorio
-├── App.js                        # Punto de entrada principal de la aplicación
-├── app.json                      # Configuración nativa de Expo (v2.0.0 / versionCode 2)
-├── CLAUDE.md                     # Notas y convenciones técnicas del proyecto
-├── eas.json                      # Perfiles de compilación en la nube (EAS Build)
-├── guia_usuario.md               # Manual operativo estandarizado (ISO/IEC/IEEE 26514)
-├── index.js                      # Registro raíz del entrypoint de Expo/React Native
-├── LICENSE                       # Licencia del proyecto
-├── metro.config.js               # Configuración del empaquetador Metro Bundler
-├── package.json                  # Dependencias y scripts de ejecución
-├── package-lock.json             # Árbol exacto de versiones de dependencias npm
-├── README.md                     # Documentación general del repositorio
-├── tsconfig.json                 # Configuración de TypeScript / verificación de tipos
-└── verificar_flora.ps1           # Script automatizado de auditoría y verificación local
+│   ├── components/                 # Componentes UI reutilizables (CertaintyBadge, ConnectionBanner,
+│   │                               # DemoPanel, DynamicPlantMascot, DynamicPlantMascotLight,
+│   │                               # ErrorState, FormField, HistogramChart, LoadingState,
+│   │                               # MascotaWidget, MascotSettings, MonthCalendarModal,
+│   │                               # PhotoPicker, PlantCard, PlantThumb, PrimaryButton,
+│   │                               # ScreenPlaceholder, SeasonalClimateCard, Secrettaparea,
+│   │                               # SymptomDiagnosisModal, ThemePicker, Warmup, WeatherCard,
+│   │                               # WeekStrip)
+│   ├── config/                     # appConfig.js (Resolución dinámica de entornos Dev/Prod)
+│   ├── context/                    # Estado global reactivo: AuthContext, NotificationsContext,
+│   │                               # PetContext, PlantsContext, ThemeContext
+│   ├── data/                       # quiz.js (Reglas heurísticas), species.json (Catálogo local)
+│   ├── hooks/                      # useNetworkStatus.js (Detección de conectividad en tiempo real)
+│   ├── mocks/                      # Datos simulados para pruebas y modo demostración (auth, plants)
+│   ├── navigation/                 # AppNavigator, AuthStack, navigationRef, RootNavigator, ScanStack
+│   ├── polyfills/                  # Compatibilidad de APIs nativas en entorno Hermes/Expo
+│   ├── screens/                    # Vistas: CompatibilityResultScreen, DiagnosisScreen,
+│   │                               # EnvironmentScanScreen, HomeScreen, LoginScreen,
+│   │                               # ManualQuizScreen, PlantDetailScreen, PlantHistoryScreen,
+│   │                               # PlantProgressScreen, PlantTrashScreen, ProfileScreen,
+│   │                               # RegisterScreen, ScanScreen, VerifyCodeScreen,
+│   │                               # WateringScheduleScreen
+│   ├── services/                   # Capa de negocio, red y persistencia:
+│   │                               # - Actividad y sincronización: activityDays.js, activityEvents.js,
+│   │                               #   syncService.js
+│   │                               # - Resiliencia y API: aiCircuit.js, api.js, apiClient.js,
+│   │                               #   config.js, demoSettings.js, plantIdService.js,
+│   │                               #   weatherService.js
+│   │                               # - Persistencia Offline: db.js, db.web.js, historyDb.js,
+│   │                               #   photoStorage.js, plantPhotosDb.js, plantTrash.js,
+│   │                               #   tokenStorage.js
+│   │                               # - Dominio y Gamificación: authService.js, diagnosisService.js,
+│   │                               #   imageService.js, lightService.js, mascotPrefs.js,
+│   │                               #   mascotPrefsCore.js, notificationService.js,
+│   │                               #   photoUploadService.js, plantService.js,
+│   │                               #   secretAchievements.js
+│   ├── theme/                      # theme.js, themes.js (Tokens de diseño, paletas dinámicas,
+│   │                               # tipografía escalable y contraste WCAG 2.1 AA)
+│   ├── utils/                      # Funciones puras y algoritmos: badges.js, base64.js,
+│   │                               # certainty.js, compatibility.js, compressPhoto.js, dates.js,
+│   │                               # haptics.js, light.js, mascotEffects.js, mascotGifAssets.js,
+│   │                               # mascotGifLogic.js, petFsm.js, plantPayload.js, reminders.js,
+│   │                               # schedule.js, seasonal.js, streak.js, timeAgo.js,
+│   │                               # validation.js, watering.js
+│   └── widgets/                    # Widget nativo de pantalla de inicio Android:
+│                                   # RiegoWidget.js, widgetSync.js, widgetTaskHandler.js
+├── staticfiles/                    # Archivos estáticos recolectados/servidos en el entorno
+├── .easignore                      # Exclusiones para compilaciones en EAS Build
+├── .gitignore                      # Control de exclusiones del repositorio Git
+├── AGENTS.md                       # Directrices y contexto de agentes/desarrollo del repositorio
+├── App.js                          # Punto de entrada principal de la aplicación
+├── app.json                        # Configuración nativa de Expo (v2.0.0 / versionCode 2)
+├── CLAUDE.md                       # Notas y convenciones técnicas del proyecto
+├── eas.json                        # Perfiles de compilación en la nube (EAS Build)
+├── guia_usuario.md                 # Manual operativo estandarizado (ISO/IEC/IEEE 26514)
+├── index.js                        # Registro raíz del entrypoint de Expo/React Native
+├── LICENSE                         # Licencia del proyecto
+├── metro.config.js                 # Configuración del empaquetador Metro Bundler
+├── package.json                    # Dependencias y scripts de ejecución
+├── package-lock.json               # Árbol exacto de versiones de dependencias npm
+├── README.md                       # Documentación general del repositorio
+├── tsconfig.json                   # Configuración de TypeScript / verificación de tipos
+└── verificar_flora.ps1             # Script automatizado de auditoría y verificación local
+```[cite: 7, 8, 9, 10, 11, 12, 13, 14]
+
+---
 ### Servidor Backend (`flora_backend/`)
 ```text
 flora_backend/
@@ -114,46 +135,57 @@ flora_backend/
 
 ---
 
+
 ## 3. Instalación y Ejecución del Sistema (Producción v2.0.0)
 
-**F.L.O.R.A. v2.0.0** (`cl.duocuc.floraapp`) se distribuye como una aplicación nativa compilada en la nube mediante **Expo Application Services (EAS Build)**. A diferencia de entornos de prototipado local (*Expo Go*), el binario nativo ejecuta directamente el motor **Hermes**, la base de datos embebida **SQLite** y las notificaciones locales del sistema operativo, conectándose de forma autónoma al servidor productivo en **Render Cloud**.
+**F.L.O.R.A. v2.0.0** (`cl.duocuc.floraapp`) se distribuye como una aplicación nativa compilada en la nube mediante **Expo Application Services (EAS Build)**. A diferencia de entornos de prototipado local (*Expo Go*), el binario nativo ejecuta directamente el motor **Hermes**, la base de datos embebida **SQLite** y las notificaciones locales del sistema operativo, conectándose de forma autónoma al servidor productivo en **Render Cloud** dentro del esquema operativo de **$0 USD/mes**[cite: 2, 3, 6].
 
 ### Requisitos del Sistema
-- **Dispositivo Móvil:** Smartphone o tablet con **Android 8.0 (Oreo)** o superior.
-- **Conectividad:** Red Wi-Fi o datos móviles (4G/5G) para autenticación JWT, sincronización y reconocimiento por IA; operación **Offline-First** garantizada en zonas sin señal.
-- **Permisos Nativos:** Cámara (captura botánica y medición lumínica), Almacenamiento y Notificaciones locales.
+- **Dispositivo Móvil:** Smartphone o tablet con **Android 8.0 (Oreo)** o superior, cámara trasera funcional, al menos **2 GB de RAM** y **100 MB** libres para instalación del `.apk` y caché local en **SQLite**[cite: 2, 3, 6].
+- **Conectividad:** Red Wi-Fi o datos móviles (4G/5G) para autenticación **JWT / 2FA** (vía **Brevo**), sincronización por lotes (`POST /api/v1/sync/batch/` con `client_local_id`) y reconocimiento botánico (**Pl@ntNet** vía **BFF** con respaldo manual asistido); operación **Offline-First** en **SQLite** ante zonas sin cobertura, validada en contexto con **Vivero Las Acacias**[cite: 2, 3, 6].
+- **Permisos Nativos:** Cámara y Almacenamiento (captura botánica, evaluación lumínica, seguimiento *Antes vs. Hoy* y subida de imágenes válidas en `plant-photos` hasta `2 MB` en `JPEG`, `PNG` o `WEBP`), Ubicación mientras la app está en uso (clima local y ajustes ambientales) y Notificaciones locales (recordatorios programados de riego)[cite: 2, 3, 6].
 
-### Paso 1: Instalación en Dispositivo Android (Entorno Productivo)
+## Paso 1: Instalación en Dispositivo Android (Entorno Productivo)
 1. Descargue el instalador **`flora-app-v2.0.0.apk`** desde el portal de compilaciones de **EAS Build** o escanee el código **QR** de liberación oficial.
 2. Abra el archivo `.apk` en su teléfono Android y autorice la instalación de la aplicación.
-3. Al iniciar **F.L.O.R.A.**, el cliente enrutará automáticamente todas las peticiones mediante **HTTPS (TLS)** hacia la API productiva en la nube:
-   `https://flora-backend-api.onrender.com/api/v1/`
+3. Al iniciar **F.L.O.R.A.**, el cliente enrutará las peticiones mediante **HTTPS (TLS)** hacia la API productiva desplegada en **Render** bajo `/api/v1/` (con monitoreo en `/api/v1/health/` mediante **UptimeRobot** y persistencia en **UTC** / presentación en **UTC-3**)[cite: 2, 3, 6].
+
 ### 4. Generación de Compilaciones desde Código Fuente (Auditoría y Reproducibilidad)
 
-El entorno de desarrollo local (`npx expo start`) está reservado exclusivamente para depuración interna, ya que la bandera `__DEV__` redirige el tráfico hacia interfaces de bucle invertido (`10.0.2.2` o IP LAN) bloqueadas en dispositivos externos.
+El entorno de desarrollo local (`npx expo start`) está reservado para depuración interna, ya que la bandera `__DEV__` redirige el tráfico hacia interfaces locales (`10.0.2.2` o IP LAN) no adecuadas para distribución externa.
 
-Si un auditor o desarrollador externo desea compilar un nuevo binario `.apk` conectado a producción desde este código fuente, debe desvincular el identificador original de compilación (`projectId`) siguiendo este procedimiento:
+Si un auditor o desarrollador externo desea compilar un nuevo binario `.apk` desde este código fuente, debe desvincular el `projectId` previo, configurar las variables de entorno necesarias a partir de las plantillas (sin exponer secretos reales) y generar su propio proyecto en **EAS**:
 
-1. **Instalar dependencias, auditar salud y autenticarse en Expo:**
+1. **Desvincular `projectId` previo y preparar entorno:**
+   - En `app.json`, elimine o reemplace el identificador anterior en `extra.eas.projectId` para desvincularlo de la cuenta original.
+   - Configure las variables de entorno requeridas en su entorno local/EAS según la plantilla del proyecto (sin incluir secretos reales en el repositorio ni en la documentación).
+
+2. **Instalar dependencias, auditar salud y autenticarse en Expo:**
    Cree una cuenta gratuita en [expo.dev](https://expo.dev) e inicie sesión desde la terminal dentro de la carpeta raíz de la aplicación móvil:
    ```powershell
    # 1. Instalar dependencias exactas del proyecto
    npm install
 
-   # 2. Auditar integridad de dependencias nativas (18/18 checks)
+   # 2. Auditar integridad de dependencias nativas
    npx expo-doctor
 
    # 3. Iniciar sesión con su cuenta de Expo
    npx eas-cli login
+   
+   # 4. Crear o vincular un nuevo projectId de EAS en su cuenta
+   npx eas-cli init
 
-## 4. Seguridad, Gobernanza Cloud y Disponibilidad ($0 USD)
+   # 5. Compilar el instalador Android (.apk) según el perfil configurado en eas.json
+   npx eas-cli build --platform android --profile preview
+
+## 5. Seguridad, Gobernanza Cloud y Disponibilidad ($0 USD)
 
 - **Inyección Segura de Secretos (Render Cloud):** Todas las credenciales críticas (`SECRET_KEY` de Django, `PLANTNET_API_KEY`, credenciales SMTP de **Brevo** para el despacho de correos de verificación y la cadena `DATABASE_URL` hacia Supabase) se inyectan exclusivamente en tiempo de ejecución dentro de la memoria RAM del contenedor en Render, sin exponerse en el código fuente ni en el control de versiones.
 - **Autenticación en Dos Pasos (2FA) y Resguardo Cifrado (OWASP Mobile M9):** Tanto el registro de cuentas como el inicio de sesión exigen validar un código temporal de un solo uso (**OTP**) enviado al correo electrónico del usuario. Una vez verificada la identidad, los tokens de sesión **JWT** se almacenan en el dispositivo Android mediante el almacén criptográfico nativo `expo-secure-store`, previniendo accesos no autorizados desde el sistema de archivos.
 - **Seguridad en Tránsito (TLS/HTTPS):** Toda comunicación entre la aplicación móvil y la API productiva viaja cifrada bajo protocolo HTTPS, aplicando políticas estrictas de CORS y validación de esquemas en Django REST Framework.
 - **Activación y Sonda de Salud del Servidor (*Warmup / Health Check*):** Debido a que la infraestructura PaaS gratuita (`$0 USD`) hiberna los contenedores tras periodos de inactividad (*Cold Start*), el servidor backend se activa y verifica en tiempo real accediendo al endpoint público de diagnóstico:
 - **Alta Disponibilidad Automatizada (*Keep-Alive Bot*):** Para garantizar respuesta inmediata sin tiempos de espera por inactividad en infraestructura PaaS gratuita (`$0 USD`), un bot externo de monitoreo ejecuta peticiones periódicas automatizadas hacia la sonda de salud `https://flora-backend-api.onrender.com/api/v1/health/`, manteniendo activo el contenedor WSGI en Render y verificando continuamente la conectividad con **PostgreSQL en Supabase**.
-## 5. Variables de Entorno y Configuración Cloud (12-Factor App)
+## 6. Variables de Entorno y Configuración Cloud (12-Factor App)
 
 Siguiendo el principio de separación estricta entre código y configuración (*Factor III — Config*), los parámetros operativos se gestionan de forma centralizada en **Render Cloud** sin comprometer secretos en el control de versiones:
 
@@ -166,7 +198,7 @@ Siguiendo el principio de separación estricta entre código y configuración (*
   - **Visión Artificial y Resiliencia:** `PLANTNET_API_KEY`, `PLANTNET_TIMEOUT_SECONDS=8` e `IDENTIFICATION_FALLBACK_TO_SIMULATED=True` para gobernar la conmutación automática (*Smart Fallback*).
 - **Cliente Móvil (`src/config/appConfig.js`):** En compilaciones de producción (`__DEV__ === false`), la aplicación ignora interfaces locales y enruta automáticamente todas las peticiones hacia `https://flora-backend-api.onrender.com/api/v1`.
 
-## 6. Operación en la Nube y Aseguramiento de Calidad (QA)
+## 7. Operación en la Nube y Aseguramiento de Calidad (QA)
 
 El servidor backend opera de forma desatendida y continua en infraestructura cloud mediante despliegue automático desde control de versiones, por lo que **no requiere levantar servidores ni consolas locales**.
 
@@ -175,7 +207,7 @@ El servidor backend opera de forma desatendida y continua en infraestructura clo
 - **Sonda de Telemetría y Keep-Alive Automatizado:** `https://flora-backend-api.onrender.com/api/v1/health/` *(monitoreada de forma continua por bot de disponibilidad para asegurar respuesta inmediata `200 OK`)*.
 - **Contrato Interactivo OpenAPI 3.0 (Swagger UI):** `https://flora-backend-api.onrender.com/api/docs/`
 - **Persistencia y Almacenamiento Cloud:** Base de datos relacional **PostgreSQL 15 (3NF)** conectada vía *Transaction Connection Pooler* (puerto `6543`) y almacenamiento de evidencias fotográficas en **Supabase Storage** (`bucket: plant-photos`).
-## 7. Endpoints REST Principales (Producción Render Cloud)
+## 8. Endpoints REST Principales (Producción Render Cloud)
 
 Todos los servicios se exponen bajo el prefijo versionado `/api/v1/` sobre protocolo **HTTPS/TLS** y se encuentran documentados formalmente mediante el contrato **OpenAPI 3.0** (`flora_backend/schema.yml`).
 
@@ -193,8 +225,8 @@ Todos los servicios se exponen bajo el prefijo versionado `/api/v1/` sobre proto
 | **Fidelización** | `GET / PATCH` | `/api/v1/rachas/me/` | Consulta y actualización de rachas operativas de cuidado botánico del usuario. | Bearer JWT |
 | **Diagnóstico IA** | `POST / GET` | `/api/v1/diagnostico/`<br>`/api/v1/diagnostico/sintomas/` | Patrón BFF: análisis fitosanitario y consulta de catálogo de síntomas con respaldo *Smart Fallback*. | Bearer JWT + Aislamiento API |
 
-## 8. Gestión de Alcance (v2.0.0), Licencia y Autoría
+## 9. Gestión de Alcance (v2.0.0), Licencia y Autoría
 
-- **Control de Alcance (*Code Freeze* v2.0.0):** Esta liberación consolida la estabilidad productiva del núcleo operativo: autenticación multifactor (**2FA/JWT**), identificación botánica y fitosanitaria híbrida (**BFF + *Smart Fallback***), bitácora de riegos con notificaciones locales y sincronización por lotes (*Offline-First* vía `/api/v1/sync/batch/`). Con el objetivo de resguardar la integridad referencial en **PostgreSQL (3NF)** y evitar notificaciones huérfanas en el sistema operativo Android, las operaciones destructivas de eliminación física de ejemplares con borrado en cascada (*hard delete*) se encuentran formalmente planificadas en el *Backlog* evolutivo de la versión **2.1**.
+- **Control de Alcance y Resguardo de Datos (v2.0.0):** Consolida el núcleo operativo de **F.L.O.R.A. v2.0.0** (`cl.duocuc.floraapp`) con **JWT + 2FA**, identificación botánica y diagnóstico vía **BFF + Smart Fallback**, agenda/riegos, mascota **Espina**, racha de **100 días** con GIF, widget Android, **SQLite Offline-First** (`client_local_id` + `POST /api/v1/sync/batch/`) y **borrado lógico en dos etapas (Papelera de 7 días)** que conserva historial y racha al restaurar, dejando para iteraciones evolutivas futuras las mejoras o eliminaciones definitivas controladas bajo trazabilidad formal.
 - **Licencia y Sostenibilidad Operativa:** Software distribuido bajo los términos legales establecidos en el archivo `LICENSE` en la raíz de este repositorio. Su arquitectura *Cloud-Native* (**Render Cloud + Supabase + Brevo API**) garantiza una operación continua a **$0 USD** de costo de infraestructura recurrente, asegurando viabilidad económica real para el **Vivero Las Acacias**.
 - **Autoría e Ingeniería del Proyecto:** Arquitectura, desarrollo *full-stack* (React Native / Expo SDK + Django REST Framework), aseguramiento de calidad (**ISO/IEC 25010**) y documentación técnica elaborados como solución tecnológica aplicada para la gestión botánica sostenible del **Vivero Las Acacias** (Proyecto de Título — **Duoc UC**).

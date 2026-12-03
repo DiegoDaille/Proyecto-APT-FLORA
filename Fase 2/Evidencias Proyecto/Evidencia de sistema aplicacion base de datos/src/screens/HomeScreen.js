@@ -7,7 +7,7 @@
 import React, { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import ConnectionBanner from '../components/ConnectionBanner';
 import DynamicPlantMascot from '../components/DynamicPlantMascot';
 import ErrorState from '../components/ErrorState';
@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePet } from '../context/PetContext';
 import { usePlants } from '../context/PlantsContext';
 import { colors } from '../theme/theme';
+import { getMilestones } from '../utils/badges';
 import { MOODS } from '../utils/petFsm';
 
 export default function HomeScreen({ navigation }) {
@@ -36,9 +37,11 @@ export default function HomeScreen({ navigation }) {
     markWatered,
     lastWatering,
   } = usePlants();
-  const { name, mood, streak, statusText, counts } = usePet();
+  const { name, mood, streak, statusText, counts, stage } = usePet();
 
   const pendingToday = counts.due + counts.overdue;
+  // Medallas de constancia según la mejor racha (igual que la etapa, no retroceden)
+  const medals = getMilestones(Math.max(streak.best, streak.current));
 
   // La celebración de Espina y la racha se actualizan solas: PlantsContext emite lastWatering.
   const handleWater = useCallback(
@@ -94,17 +97,51 @@ export default function HomeScreen({ navigation }) {
               </Text>
             </View>
 
-            <DynamicPlantMascot
-              due={counts.due}
-              overdue={counts.overdue}
-              streakDays={streak.current}
-              isCelebrating={mood === MOODS.CELEBRANDO}
-              resizeMode="cover"
-              style={styles.mascotImage}
-            />
+            {/* Marco del color de su etapa + insignia de etapa (estáticos, sin animación) */}
+            <View style={styles.mascotFrame}>
+              <DynamicPlantMascot
+                due={counts.due}
+                overdue={counts.overdue}
+                streakDays={streak.current}
+                isCelebrating={mood === MOODS.CELEBRANDO}
+                petName={name}
+                resizeMode="contain"
+                style={[styles.mascotImage, { borderColor: stage.color }]}
+              />
+              <View
+                style={[styles.stageBadge, { backgroundColor: stage.color }]}
+                accessible
+                accessibilityLabel={`Etapa: ${stage.name}`}
+              >
+                <MaterialCommunityIcons name={stage.icon} size={16} color="#FFFFFF" />
+              </View>
+            </View>
 
             <Text style={styles.mascotName}>{name}</Text>
             <Text style={styles.mascotStatus}>{statusText}</Text>
+
+            {/* Medallas de constancia: de un vistazo cuáles lleva y cuál sigue */}
+            <View style={styles.medalRow}>
+              {medals.items.map((medal) => (
+                <View
+                  key={medal.days}
+                  style={[styles.medal, medal.unlocked ? { backgroundColor: medal.color } : styles.medalLocked]}
+                  accessible
+                  accessibilityLabel={`${medal.title}, ${medal.days} días de racha: ${medal.unlocked ? 'conseguida' : 'por conseguir'}`}
+                >
+                  <MaterialCommunityIcons
+                    name={medal.unlocked ? medal.icon : 'lock-outline'}
+                    size={15}
+                    color={medal.unlocked ? '#FFFFFF' : 'rgba(255,255,255,0.7)'}
+                  />
+                </View>
+              ))}
+            </View>
+            <Text style={styles.medalHint}>
+              {medals.next
+                ? `Próxima medalla: ${medals.next.title} (${medals.next.days} días)`
+                : '¡Tienes todas las medallas!'}
+            </Text>
           </View>
 
           {/* Últimos 7 días con riego (se relee al regar o al cambiar la racha) */}
@@ -182,8 +219,25 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     backgroundColor: '#FFFFFF',
   },
+  mascotFrame: { width: 116, height: 116 },
+  stageBadge: {
+    position: 'absolute',
+    right: -6,
+    bottom: -4,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   mascotName: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', marginTop: 10 },
   mascotStatus: { color: '#EEF3E6', fontSize: 12, marginTop: 2 },
+  medalRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  medal: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  medalLocked: { backgroundColor: 'rgba(255,255,255,0.22)' },
+  medalHint: { color: '#EEF3E6', fontSize: 11, marginTop: 6 },
   weekStrip: { marginTop: 16 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: '#000000', marginTop: 22, marginBottom: 10 },
   empty: { fontSize: 13, color: colors.textMuted, marginBottom: 12 },

@@ -21,6 +21,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DemoPanel from '../components/DemoPanel';
+import MascotSettings from '../components/MascotSettings';
 import SecretTapArea from '../components/Secrettaparea';
 import ThemePicker from '../components/ThemePicker';
 import { useAuth } from '../context/AuthContext';
@@ -391,6 +392,9 @@ export default function ProfileScreen({ navigation }) {
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
+
+        {/* 4b. Mascota: GIF o modo ligero, y gorro */}
+        <MascotSettings />
 
         {/* 5. Temas por rango botánico (se despliega al tocar) */}
         <View style={styles.card}>

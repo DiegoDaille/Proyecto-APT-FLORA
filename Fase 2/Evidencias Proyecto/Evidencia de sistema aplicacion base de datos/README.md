@@ -104,7 +104,7 @@ flora_app/
 ├── README.md                       # Documentación general del repositorio
 ├── tsconfig.json                   # Configuración de TypeScript / verificación de tipos
 └── verificar_flora.ps1             # Script automatizado de auditoría y verificación local
-```[cite: 7, 8, 9, 10, 11, 12, 13, 14]
+```
 
 ---
 ### Servidor Backend (`flora_backend/`)
